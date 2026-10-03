@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+jinja2
+sqlalchemy
+chromadb
+requests
+pymysql
+cryptography

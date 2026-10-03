@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local Databases and Vector Storage
+documents.db
+*.db
+*.sqlite
+*.sqlite3
+chroma_db/
+
+# Secrets and environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# IDE and Editor configurations
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log

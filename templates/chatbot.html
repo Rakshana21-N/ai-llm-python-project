@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prompt → Code — Playground</title>
+  <style>
+    :root {
+      --bg: #0f1724;
+      --card: #0b1230;
+      --muted: #9aa4c3;
+      --accent: #7c3aed;
+      --glass: rgba(255, 255, 255, 0.03);
+      --mono: 'SFMono-Regular', Consolas, monaco, monospace;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial
+    }
+
+    body {
+      background: linear-gradient(180deg, #071028 0%, #08122a 100%);
+      color: #e6eef8;
+      padding: 28px
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start
+    }
+
+    header {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0
+    }
+
+    p.lead {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.03)
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px
+    }
+
+    textarea#prompt {
+      width: 100%;
+      min-height: 220px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: var(--card);
+      color: inherit;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical
+    }
+
+    select,
+    button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: var(--glass);
+      color: inherit;
+      font-weight: 600
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, var(--accent), #4f46e5);
+      border: none;
+      color: white
+    }
+
+    .muted {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.03)
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .output-area {
+      height: 100%;
+      display: flex;
+      flex-direction: column
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px
+    }
+
+    .output-box {
+      background: #020617;
+      border-radius: 10px;
+      padding: 12px;
+      overflow: auto;
+      flex: 1;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      min-height: 260px
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre;
+      tab-size: 2;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.45
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 8px;
+      border-radius: 8px;
+      color: var(--muted)
+    }
+
+    /* small responsive */
+    @media (max-width:880px) {
+      .wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* minimal code "highlighting" */
+    .tok-comment {
+      color: #556;
+      opacity: 0.9
+    }
+
+    .tok-key {
+      color: #ffb86b
+    }
+
+    .tok-attr {
+      color: #7ee787
+    }
+
+    .tok-str {
+      color: #f6a7c1
+    }
+
+    .tok-fn {
+      color: #9ad0ff
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 6px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Prompt → Code Playground</h1>
+        <p class="lead">Type a prompt and generate a code snippet. This is a local client demo — replace the generator
+          with your API call if you want real AI-powered code.</p>
+      </div>
+      <div class="meta small">Ready • <span id="charCount">0</span> chars</div>
+    </header>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Prompt</strong>
+        <div class="row">
+          <select id="lang">
+            <option value="html">HTML</option>
+            <option value="css">CSS</option>
+            <option value="js">JavaScript</option>
+            <option value="py">Python</option>
+          </select>
+          <button id="generate" class="primary">Generate</button>
+          <button id="clear" class="btn-ghost">Clear</button>
+        </div>
+      </div>
+
+      <textarea id="prompt"
+        placeholder="Describe what you want—e.g. 'responsive navbar with search and user avatar' or paste a code-related prompt"></textarea>
+
+      <div style="display:flex;justify-content:space-between;margin-top:10px;align-items:center">
+        <div class="small">Tip: include the target language and any constraints (size, accessibility, animation).</div>
+        <div class="small">Local demo</div>
+      </div>
+    </section>
+
+    <section class="card output-area">
+      <div class="output-header">
+        <div>
+          <strong>Output</strong>
+          <div class="small">Generated code (click Copy / Download to export)</div>
+        </div>
+        <div class="toolbar">
+          <button id="copy" class="muted">Copy</button>
+          <button id="download" class="muted">Download</button>
+        </div>
+      </div>
+
+      <div id="outputBox" class="output-box">
+        <pre id="output"><code id="codeArea" class="language-html"></code></pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const promptEl = document.getElementById('prompt');
+    const charCount = document.getElementById('charCount');
+    const generateBtn = document.getElementById('generate');
+    const clearBtn = document.getElementById('clear');
+    const langEl = document.getElementById('lang');
+    const codeArea = document.getElementById('codeArea');
+    const copyBtn = document.getElementById('copy');
+    const downloadBtn = document.getElementById('download');
+
+    promptEl.addEventListener('input', () => charCount.textContent = promptEl.value.length);
+
+    clearBtn.addEventListener('click', () => { promptEl.value = ''; charCount.textContent = '0'; });
+
+    function simpleTemplate(lang, prompt) {
+      const header = `/* Prompt: ${prompt.replace(/\*\//g, '')} */\n`;
+      if (!prompt.trim()) return header + '\n/* No prompt provided - try writing something like: "A sticky header with logo and nav" */\n';
+
+
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      const prompt = promptEl.value.trim();
+      const lang = langEl.value;
+      if (!prompt) {
+        showCode("// Please enter a prompt before clicking Generate.", lang);
+        return;
+      }
+
+      generateBtn.disabled = true;
+      generateBtn.textContent = "Generating...";
+      showCode("// Connecting to backend and awaiting response from LLM...", lang);
+
+      const askUrl = window.location.origin.startsWith("http") ? "/ask" : "http://127.0.0.1:8000/ask";
+      try {
+        const response = await fetch(askUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ question: prompt })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server returned HTTP ${response.status}`);
+        }
+
+        const res = await response.json();
+        const answer = res.answer || (typeof res === "string" ? res : JSON.stringify(res, null, 2));
+        showCode(answer, lang);
+      } catch (e) {
+        console.error("Error communicating with backend:", e);
+        showCode(`// Error communicating with backend server (${e.message}).\n// Make sure uvicorn is running on port 8000.`, lang);
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = "Generate";
+      }
+    });
+
+      // await fetch("/ask", {
+      //   method: "POST",
+      //   headers: {
+      //     "Content-Type": "application/json"
+      //   },
+      //   body: JSON.stringify({
+      //     question: prompt
+      //   })
+      // })
+      //   .then(r => r.json()).then(res => {
+      //     console.log("RESPONSE BODY:", res);
+      //     showCode(res, lang)
+      //   }).catch(err => console.error("Error :", err));
+
+      // const code = simpleTemplate(lang, prompt);
+      // showCode(code, lang);
+    });
+
+    function escapeHtml(s) {
+      console.log("sss", s)
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showCode(code, lang) {
+      codeArea.className = '';
+      codeArea.classList.add('language-' + lang);
+      // Safely render code text directly to prevent HTML tag corruption
+      codeArea.textContent = typeof code === 'string' ? code : JSON.stringify(code, null, 2);
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      const text = codeArea.textContent || codeArea.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => copyBtn.textContent = 'Copy', 1200);
+      } catch (e) {
+        alert('Copy failed — your browser may block clipboard access.');
+      }
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const lang = langEl.value;
+      const ext = lang === 'html' ? 'html' : lang === 'css' ? 'css' : lang === 'js' ? 'js' : 'txt';
+      const filename = `snippet.${ext}`;
+      const content = codeArea.textContent || codeArea.innerText;
+      const blob = new Blob([content], { type: 'text/' + ext });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // initialize with an example
+    promptEl.value = 'A responsive header with logo on left, search in middle, user avatar on right';
+    charCount.textContent = promptEl.value.length;
+    // showCode(simpleTemplate('html', promptEl.value), 'html');
+  </script>
+</body>
+
+</html>
